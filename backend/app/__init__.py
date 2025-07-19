@@ -4,6 +4,7 @@ from flask_migrate import Migrate
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from .config import Config
+import os
 
 # Initialize extensions
 db = SQLAlchemy()
@@ -11,8 +12,14 @@ migrate = Migrate()
 jwt = JWTManager()
 
 def create_app(config_class=Config):
-    app = Flask(__name__)
+    app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
+
+    # Create the instance folder if it doesn't exist
+    try:
+        os.makedirs(app.instance_path)
+    except OSError:
+        pass
 
     # Enable CORS for all routes, allowing your Vue.js frontend to communicate
     CORS(app)
@@ -30,5 +37,7 @@ def create_app(config_class=Config):
     # Register Blueprints for API routes here later
     # from .routes import main_bp
     # app.register_blueprint(main_bp)
+    
+    from . import models
 
     return app
