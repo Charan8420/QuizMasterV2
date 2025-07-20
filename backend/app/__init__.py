@@ -11,6 +11,7 @@ db = SQLAlchemy()
 migrate = Migrate()
 jwt = JWTManager()
 
+
 def create_app(config_class=Config):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
@@ -34,10 +35,10 @@ def create_app(config_class=Config):
     def hello_world():
         return {'message': 'Hello from Flask!'}
 
-    # Register Blueprints for API routes here later
-    # from .routes import main_bp
-    # app.register_blueprint(main_bp)
-    
+    # Register Blueprints for API routes
+    from .routes.auth import auth_bp
+    app.register_blueprint(auth_bp, url_prefix='/api/auth')
+
     from . import models
 
     return app

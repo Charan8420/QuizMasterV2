@@ -4,6 +4,7 @@ from werkzeug.security import generate_password_hash
 
 app = create_app()
 
+
 @app.cli.command("seed")
 def seed_db():
     """Seeds the database with an admin user."""
@@ -20,6 +21,7 @@ def seed_db():
         print("Admin user created.")
     else:
         print("Admin user already exists.")
+
 
 if __name__ == '__main__':
     app.run(debug=True)

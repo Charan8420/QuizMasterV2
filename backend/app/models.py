@@ -5,16 +5,17 @@ from datetime import datetime
 # User and Role Models
 # =============================================================================
 
+
 class User(db.Model):
     __tablename__ = 'users'
     
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False) # This will be the email
-    password_hash = db.Column(db.String(128), nullable=False) # Store a hash, not the password
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    password_hash = db.Column(db.String(128), nullable=False)
     full_name = db.Column(db.String(120), nullable=False)
     qualification = db.Column(db.String(120), nullable=True)
     dob = db.Column(db.Date, nullable=True)
-    role = db.Column(db.String(20), nullable=False, default='user') # 'user' or 'admin'
+    role = db.Column(db.String(20), nullable=False, default='user')  # 'user' or 'admin'
     
     # Relationship to scores
     scores = db.relationship('Score', back_populates='user', lazy=True)
@@ -25,6 +26,7 @@ class User(db.Model):
 # =============================================================================
 # Content Models
 # =============================================================================
+
 
 class Subject(db.Model):
     __tablename__ = 'subjects'
