@@ -111,3 +111,30 @@ def submit_quiz_answers(quiz_id):
         "score": score,
         "total_questions": len(quiz.questions)
     }), 200
+
+@user_bp.route('/scores', methods=['GET'])
+@jwt_required()
+def get_my_scores():
+    """User: Fetches all score records for the current user."""
+    current_user_identity = get_jwt_identity()
+    user = User.query.filter_by(username=current_user_identity).first_or_404()
+
+    scores = Score.query.filter_by(user_id=user.id).options(
+        selectinload(Score.quiz).selectinload(Quiz.chapter).selectinload(Chapter.subject)
+    ).order_by(Score.time_stamp_of_attempt.desc()).all()
+
+    results = []
+    for score in scores:
+        total_questions = len(score.quiz.questions)
+        results.append({
+            "score_id": score.id,
+            "quiz_title": score.quiz.title,
+            "chapter_name": score.quiz.chapter.name,
+            "subject_name": score.quiz.chapter.subject.name,
+            "total_scored": score.total_scored,
+            "total_questions": total_questions,
+            "percentage": round((score.total_scored / total_questions) * 100, 2) if total_questions > 0 else 0,
+            "attempted_on": score.time_stamp_of_attempt.isoformat()
+        })
+        
+    return jsonify(results), 200

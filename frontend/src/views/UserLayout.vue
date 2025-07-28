@@ -9,6 +9,9 @@
             <li class="nav-item">
               <router-link to="/dashboard" class="nav-link" active-class="active">Dashboard</router-link>
             </li>
+            <li class="nav-item">
+                <router-link to="/scores" class="nav-link" active-class="active">My Scores</router-link>
+            </li>
           </ul>
           <button class="btn btn-danger" @click="logout">Logout</button>
         </div>

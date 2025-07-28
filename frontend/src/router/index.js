@@ -11,6 +11,7 @@ import UserManagement from '../views/admin/UserManagement.vue';
 import UserLayout from '../views/UserLayout.vue';
 import UserDashboard from '../views/UserDashboard.vue';
 import QuizAttempt from '../views/QuizAttempt.vue';
+import MyScores from '../views/MyScores.vue';
 
 function decodeJwt(token) {
   try {
@@ -93,7 +94,8 @@ const routes = [
     children: [
       { path: '', redirect: '/dashboard' },
       { path: 'dashboard', name: 'UserDashboard', component: UserDashboard },
-      { path: 'quiz/:quizId', name: 'QuizAttempt', component: QuizAttempt, props: true }
+      { path: 'quiz/:quizId', name: 'QuizAttempt', component: QuizAttempt, props: true },
+      { path: 'scores', name: 'MyScores', component: MyScores }
     ]
   },
   {
