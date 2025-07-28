@@ -54,10 +54,7 @@ const handleLogin = async () => {
     if (decodedToken.role === 'admin') {
       router.push('/admin/dashboard');
     } else {
-      // We'll create the user dashboard later
-      // For now, just log an error or redirect to a placeholder
-      error.value = "User dashboard not available yet.";
-      // router.push('/dashboard'); 
+      router.push('/dashboard');
     }
 
   } catch (err) {

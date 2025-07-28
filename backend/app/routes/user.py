@@ -1,0 +1,113 @@
+from flask import Blueprint, jsonify
+from ..models import db, Subject, Chapter, Quiz, Question, Score, User
+from flask_jwt_extended import jwt_required, get_jwt_identity
+from flask import request
+from sqlalchemy.orm import selectinload
+
+user_bp = Blueprint('user_bp', __name__)
+
+@user_bp.route('/subjects', methods=['GET'])
+@jwt_required()
+def get_all_subjects_with_quizzes():
+    """User: Get a list of all subjects, with their chapters and quizzes."""
+    subjects = Subject.query.options(
+        selectinload(Subject.chapters).selectinload(Chapter.quizzes)
+    ).order_by(Subject.name).all()
+    
+    results = []
+    for subject in subjects:
+        subject_data = {
+            "id": subject.id,
+            "name": subject.name,
+            "description": subject.description,
+            "chapters": []
+        }
+        for chapter in subject.chapters:
+            chapter_data = {
+                "id": chapter.id,
+                "name": chapter.name,
+                "quizzes": []
+            }
+            for quiz in chapter.quizzes:
+                chapter_data["quizzes"].append({
+                    "id": quiz.id,
+                    "title": quiz.title,
+                    "time_duration": quiz.time_duration,
+                })
+            subject_data["chapters"].append(chapter_data)
+        results.append(subject_data)
+        
+    return jsonify(results), 200
+
+@user_bp.route('/quizzes/<int:quiz_id>/attempt', methods=['GET'])
+@jwt_required()
+def get_quiz_for_attempt(quiz_id):
+    """
+    User: Fetches a quiz for an attempt.
+    Does not include the correct_option field for questions.
+    """
+    quiz = Quiz.query.get_or_404(quiz_id)
+    
+    questions_data = []
+    for q in quiz.questions:
+        questions_data.append({
+            "id": q.id,
+            "question_statement": q.question_statement,
+            "option1": q.option1,
+            "option2": q.option2,
+            "option3": q.option3,
+            "option4": q.option4,
+        })
+
+    quiz_data = {
+        "id": quiz.id,
+        "title": quiz.title,
+        "time_duration": quiz.time_duration,
+        "questions": questions_data
+    }
+
+    return jsonify(quiz_data), 200
+
+
+@user_bp.route('/quizzes/<int:quiz_id>/submit', methods=['POST'])
+@jwt_required()
+def submit_quiz_answers(quiz_id):
+    """User: Submits answers for a quiz and gets a score."""
+    quiz = Quiz.query.get_or_404(quiz_id)
+    data = request.get_json()
+    answers = data.get('answers') # Expecting a dictionary like {"question_id": "selected_option_num"}
+
+    if not isinstance(answers, dict):
+        return jsonify({"msg": "Invalid answers format. Expected a dictionary."}), 400
+
+    score = 0
+    correct_answers = {q.id: q.correct_option for q in quiz.questions}
+
+    for question_id, selected_option in answers.items():
+        try:
+            qid = int(question_id)
+            sel_opt = int(selected_option)
+            
+            if qid in correct_answers and correct_answers[qid] == sel_opt:
+                score += 1
+        except (ValueError, TypeError):
+            continue
+            
+    # Get the current user's ID from the JWT
+    current_user_identity = get_jwt_identity()
+    user = User.query.filter_by(username=current_user_identity).first_or_404()
+
+    # Create and save the score record
+    new_score_record = Score(
+        user_id=user.id,
+        quiz_id=quiz.id,
+        total_scored=score
+    )
+    db.session.add(new_score_record)
+    db.session.commit()
+
+    return jsonify({
+        "msg": "Quiz submitted successfully!",
+        "score": score,
+        "total_questions": len(quiz.questions)
+    }), 200

@@ -8,6 +8,9 @@ import ChapterManagement from '../views/admin/ChapterManagement.vue';
 import QuizManagement from '../views/admin/QuizManagement.vue';
 import QuestionManagement from '../views/admin/QuestionManagement.vue';
 import UserManagement from '../views/admin/UserManagement.vue';
+import UserLayout from '../views/UserLayout.vue';
+import UserDashboard from '../views/UserDashboard.vue';
+import QuizAttempt from '../views/QuizAttempt.vue';
 
 function decodeJwt(token) {
   try {
@@ -17,74 +20,86 @@ function decodeJwt(token) {
   }
 }
 
+function isLoggedIn() {
+  const token = localStorage.getItem('accessToken');
+  return !!token;
+}
+
+function redirectIfLoggedIn(to, from, next) {
+  if (isLoggedIn()) {
+    const decodedToken = decodeJwt(localStorage.getItem('accessToken'));
+    if (decodedToken && decodedToken.role === 'admin') {
+      next('/admin/dashboard');
+    } else {
+      next('/dashboard');
+    }
+  } else {
+    next();
+  }
+}
+
+function requireAuth(to, from, next) {
+  if (!isLoggedIn()) {
+    next('/login');
+  } else {
+    next();
+  }
+}
+
+function requireAdmin(to, from, next) {
+  if (!isLoggedIn()) {
+    next('/login');
+    return;
+  }
+  const decodedToken = decodeJwt(localStorage.getItem('accessToken'));
+  if (decodedToken && decodedToken.role === 'admin') {
+    next();
+  } else {
+    next('/dashboard');
+  }
+}
+
 const routes = [
   {
     path: '/login',
     name: 'Login',
     component: LoginPage,
+    beforeEnter: redirectIfLoggedIn
   },
   {
     path: '/register',
     name: 'Register',
     component: RegisterPage,
+    beforeEnter: redirectIfLoggedIn
   },
   {
     path: '/admin',
     component: AdminLayout,
-    beforeEnter: (to, from, next) => {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        const decodedToken = decodeJwt(token);
-        if (decodedToken && decodedToken.role === 'admin') {
-          next();
-        } else {
-          next('/login');
-        }
-      } else {
-        next('/login');
-      }
-    },
+    beforeEnter: requireAdmin,
     children: [
-      { 
-        path: '', 
-        redirect: { name: 'AdminDashboard' } 
-      },
-      { 
-        path: 'dashboard', 
-        name: 'AdminDashboard', 
-        component: AdminDashboard 
-      },
-      { 
-        path: 'subjects', 
-        name: 'SubjectManagement', 
-        component: SubjectManagement 
-      },
-      { 
-        path: 'subjects/:subjectId/chapters',
-        name: 'ChapterManagement', 
-        component: ChapterManagement 
-      },
-      { 
-        path: 'chapters/:chapterId/quizzes',
-        name: 'QuizManagement', 
-        component: QuizManagement
-      },
-      { 
-        path: 'quizzes/:quizId/questions',
-        name: 'QuestionManagement', 
-        component: QuestionManagement
-      },
-      { 
-        path: 'users',
-        name: 'UserManagement', 
-        component: UserManagement
-      },
+      { path: '', redirect: { name: 'AdminDashboard' } },
+      { path: 'dashboard', name: 'AdminDashboard', component: AdminDashboard },
+      { path: 'subjects', name: 'SubjectManagement', component: SubjectManagement },
+      { path: 'subjects/:subjectId/chapters', name: 'ChapterManagement', component: ChapterManagement },
+      { path: 'chapters/:chapterId/quizzes', name: 'QuizManagement', component: QuizManagement },
+      { path: 'quizzes/:quizId/questions', name: 'QuestionManagement', component: QuestionManagement },
+      { path: 'users', name: 'UserManagement', component: UserManagement }
     ],
   },
   {
     path: '/',
-    redirect: '/login',
+    component: UserLayout,
+    beforeEnter: requireAuth,
+    children: [
+      { path: '', redirect: '/dashboard' },
+      { path: 'dashboard', name: 'UserDashboard', component: UserDashboard },
+      { path: 'quiz/:quizId', name: 'QuizAttempt', component: QuizAttempt, props: true }
+    ]
   },
+  {
+    path: '/',
+    redirect: '/dashboard'
+  }
 ];
 
 const router = createRouter({
