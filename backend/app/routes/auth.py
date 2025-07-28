@@ -1,7 +1,9 @@
+from datetime import datetime
 from flask import request, jsonify, Blueprint
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt
 from functools import wraps
+from sqlalchemy import or_
 from ..models import User
 from .. import db
 
@@ -36,22 +38,30 @@ def register():
     """
     data = request.get_json()
 
-    # Input validation
-    if not data or not data.get('username') or not data.get('password') or not data.get('full_name'):
-        return jsonify({"msg": "Missing username, password, or full_name"}), 400
+    
+    if not all(key in data for key in ['username', 'email', 'password', 'full_name']):
+        return jsonify({"msg": "Missing username, email, password, or full_name"}), 400
 
-    # Check if user already exists
     if User.query.filter_by(username=data['username']).first():
         return jsonify({"msg": "Username already exists"}), 409
+    if User.query.filter_by(email=data['email']).first():
+        return jsonify({"msg": "Email already exists"}), 409
 
-    # Create new user
+    dob_date = None
+    if data.get('dob'):
+        try:
+            dob_date = datetime.strptime(data['dob'], '%Y-%m-%d').date()
+        except (ValueError, TypeError):
+            return jsonify({"msg": "Invalid date format for dob. Please use YYYY-MM-DD."}), 400
+    
     hashed_password = generate_password_hash(data['password'])
     new_user = User(
         username=data['username'],
+        email=data['email'],
         password_hash=hashed_password,
         full_name=data['full_name'],
         qualification=data.get('qualification'),
-        dob=data.get('dob')
+        dob=dob_date
     )
 
     db.session.add(new_user)
@@ -67,11 +77,14 @@ def login():
     """
     data = request.get_json()
 
-    # Input validation
-    if not data or not data.get('username') or not data.get('password'):
-        return jsonify({"msg": "Missing username or password"}), 400
+    if not data or not data.get('identifier') or not data.get('password'):
+        return jsonify({"msg": "Missing identifier or password"}), 400
 
-    user = User.query.filter_by(username=data['username']).first()
+    identifier = data['identifier']
+    
+    user = User.query.filter(
+        or_(User.username == identifier, User.email == identifier)
+    ).first()
 
     # Verify user and password
     if not user or not check_password_hash(user.password_hash, data['password']):
@@ -80,19 +93,8 @@ def login():
     # Create token with user's role included in the claims
     additional_claims = {"role": user.role}
     access_token = create_access_token(
-        identity=user.username, 
+        identity=user.username,
         additional_claims=additional_claims
     )
-    
+
     return jsonify(access_token=access_token)
-
-
-@auth_bp.route('/profile', methods=['GET'])
-@jwt_required()
-def profile():
-    """A protected route to test authentication."""
-    claims = get_jwt()
-    return jsonify(
-        message="Welcome!",
-        user_claims=claims
-    )
