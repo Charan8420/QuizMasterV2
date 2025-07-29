@@ -17,7 +17,7 @@ def init_db_command():
             admin = User(
                 username='admin',
                 email='admin@quizmaster.com',
-                password_hash=generate_password_hash('AdminPassword123'),
+                password_hash=generate_password_hash('Admin123'),
                 full_name='Admin User',
                 role='admin'
             )

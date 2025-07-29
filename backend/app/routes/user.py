@@ -1,4 +1,5 @@
-from flask import Blueprint, jsonify
+from datetime import datetime, timedelta
+from flask import Blueprint, jsonify, make_response
 from ..models import db, Subject, Chapter, Quiz, Question, Score, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from flask import request
@@ -33,6 +34,7 @@ def get_all_subjects_with_quizzes():
                     "id": quiz.id,
                     "title": quiz.title,
                     "time_duration": quiz.time_duration,
+                    "start_time": quiz.start_time.isoformat() if quiz.start_time else None
                 })
             subject_data["chapters"].append(chapter_data)
         results.append(subject_data)
@@ -48,6 +50,24 @@ def get_quiz_for_attempt(quiz_id):
     """
     quiz = Quiz.query.get_or_404(quiz_id)
     
+    def create_no_cache_response(data, status_code):
+        response = make_response(jsonify(data), status_code)
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
+
+    if quiz.start_time:
+        now = datetime.utcnow()
+        end_time = quiz.start_time + timedelta(minutes=quiz.time_duration)
+
+        if now < quiz.start_time:
+            msg = f"This quiz has not started yet. It will be available on {quiz.start_time.strftime('%Y-%m-%d at %H:%M')} UTC."
+            return create_no_cache_response({"msg": msg}, 403)
+        
+        if now > end_time:
+            return create_no_cache_response({"msg": "This quiz has already ended."}, 403)
+
     questions_data = []
     for q in quiz.questions:
         questions_data.append({
@@ -66,7 +86,7 @@ def get_quiz_for_attempt(quiz_id):
         "questions": questions_data
     }
 
-    return jsonify(quiz_data), 200
+    return create_no_cache_response(quiz_data, 200)
 
 
 @user_bp.route('/quizzes/<int:quiz_id>/submit', methods=['POST'])

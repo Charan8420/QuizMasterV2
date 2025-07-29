@@ -194,22 +194,21 @@ def create_quiz(chapter_id):
         if duration_minutes <= 0:
             return jsonify({"msg": "time_duration must be a positive integer"}), 400
         
-        quiz_date = None
-        if data.get('date_of_quiz'):
-            quiz_date = datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date()
+        quiz_start_time = None
+        if data.get('start_time'):
+            quiz_start_time = datetime.strptime(data['start_time'], '%Y-%m-%dT%H:%M')
 
     except (ValueError, TypeError):
-        return jsonify(
-            {"msg": "Invalid format for time_duration (must be integer minutes) or date_of_quiz (must be YYYY-MM-DD)"}
-        ), 400
+        return jsonify({"msg": "Invalid format for duration or start_time (must be YYYY-MM-DDTHH:MM)"}), 400
 
     new_quiz = Quiz(
         title=data['title'],
         time_duration=duration_minutes,
         remarks=data.get('remarks'),
-        date_of_quiz=quiz_date,
+        start_time=quiz_start_time,
         chapter_id=chapter_id
     )
+    
     db.session.add(new_quiz)
     db.session.commit()
 
@@ -230,7 +229,7 @@ def get_quizzes_for_chapter(chapter_id):
             "time_duration": quiz.time_duration,
             "remarks": quiz.remarks,
             "chapter_id": quiz.chapter_id,
-            "date_of_quiz": quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else None
+            "start_time": quiz.start_time.isoformat() if quiz.start_time else None
         } for quiz in quizzes
     ]
     return jsonify(quiz_list), 200
@@ -247,7 +246,7 @@ def get_quiz(quiz_id):
         "time_duration": quiz.time_duration,
         "remarks": quiz.remarks,
         "chapter_id": quiz.chapter_id,
-        "date_of_quiz": quiz.date_of_quiz.strftime('%Y-%m-%d') if quiz.date_of_quiz else None
+        "start_time": quiz.start_time.isoformat() if quiz.start_time else None
     }), 200
 
 
@@ -269,11 +268,11 @@ def update_quiz(quiz_id):
         if 'time_duration' in data:
             quiz.time_duration = int(data['time_duration'])
         
-        if 'date_of_quiz' in data and data['date_of_quiz']:
-            quiz.date_of_quiz = datetime.strptime(data['date_of_quiz'], '%Y-%m-%d').date()
+        if 'start_time' in data and data['start_time']:
+            quiz.start_time = datetime.strptime(data['start_time'], '%Y-%m-%dT%H:%M')
             
     except (ValueError, TypeError):
-        return jsonify({"msg": "Invalid format for time_duration or date_of_quiz"}), 400
+        return jsonify({"msg": "Invalid format for duration or start_time"}), 400
 
     db.session.commit()
     return jsonify({"msg": "Quiz updated successfully"}), 200

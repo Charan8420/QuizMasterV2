@@ -82,7 +82,7 @@ class Quiz(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(150), nullable=False)
-    date_of_quiz = db.Column(db.DateTime, nullable=True)
+    start_time = db.Column(db.DateTime, nullable=True)
     # Store duration in minutes for easier calculations
     time_duration = db.Column(db.Integer, nullable=False)
     remarks = db.Column(db.Text, nullable=True)

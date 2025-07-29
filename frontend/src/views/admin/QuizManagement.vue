@@ -22,7 +22,7 @@
               <th scope="col">Title</th>
               <th scope="col" class="remarks-col">Remarks</th>
               <th scope="col">Duration (mins)</th>
-              <th scope="col">Date</th>
+              <th scope="col">Start Time (UTC)</th>
               <th scope="col" class="text-end">Actions</th>
             </tr>
           </thead>
@@ -35,7 +35,7 @@
               <td>{{ quiz.title }}</td>
               <td class="remarks-col" :title="quiz.remarks">{{ quiz.remarks }}</td>
               <td>{{ quiz.time_duration }}</td>
-              <td>{{ quiz.date_of_quiz || 'Not set' }}</td>
+              <td>{{ formatDateTime(quiz.start_time) || 'Not scheduled' }}</td>
               <td class="text-end">
               <router-link :to="`/admin/quizzes/${quiz.id}/questions`" class="btn btn-sm btn-success me-2">
                 Questions
@@ -69,8 +69,8 @@
                 <input type="number" class="form-control" id="quizDuration" v-model.number="formState.time_duration" required />
               </div>
               <div class="mb-3">
-                <label for="quizDate" class="form-label">Date (Optional)</label>
-                <input type="date" class="form-control" id="quizDate" v-model="formState.date_of_quiz" />
+                <label for="quizStartTime" class="form-label">Start Time (UTC)</label>
+                <input type="datetime-local" class="form-control" id="quizStartTime" v-model="formState.start_time" />
               </div>
               <div class="mb-3">
                 <label for="quizRemarks" class="form-label">Remarks (Optional)</label>
@@ -93,6 +93,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import apiClient from '../../services/api';
+import { formatDateTime } from '../../utils/formatters';
 
 const route = useRoute();
 const router = useRouter();
@@ -110,10 +111,9 @@ const formState = ref({
   id: null,
   title: '',
   time_duration: 60,
-  date_of_quiz: '',
+  start_time: '',
   remarks: ''
 });
-
 
 const fetchData = async () => {
   try {
@@ -162,10 +162,10 @@ const openAddModal = () => {
 const openEditModal = (quiz) => {
   resetForm();
   formState.value = { ...quiz };
-  // 'YYYY-MM-DD' format required for date input
-  if (quiz.date_of_quiz) {
-    formState.value.date_of_quiz = quiz.date_of_quiz.split('T')[0];
+  if (quiz.start_time) {
+    quiz.start_time = quiz.start_time.slice(0, 16);
   }
+  formState.value = { ...quiz };
   isEditMode.value = true;
   showModal.value = true;
 };

@@ -44,6 +44,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import apiClient from '../services/api';
+import { formatDateTime } from '../utils/formatters';
 
 const scores = ref([]);
 const loading = ref(true);
@@ -60,16 +61,6 @@ const fetchScores = async () => {
   } finally {
     loading.value = false;
   }
-};
-
-// Helper function to format the date for better readability
-const formatDateTime = (isoString) => {
-  if (!isoString) return 'N/A';
-  const date = new Date(isoString + 'Z'); // Ensure the date is treated as UTC
-  return date.toLocaleString('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  });
 };
 
 // Helper function to color-code the percentage badge
