@@ -100,3 +100,13 @@ pnpm-debug.log*
 # Sublime Text
 *.sublime-project
 *.sublime-workspace
+
+# =============================================================================
+# Runtime / State Files
+# =============================================================================
+# Celery Beat schedule database
+celerybeat-schedule
+celerybeat-schedule.db
+celerybeat-schedule.bak
+celerybeat-schedule.dat
+celerybeat-schedule.dir

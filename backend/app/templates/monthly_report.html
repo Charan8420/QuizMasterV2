@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Your Monthly Quiz Master Report</title>
+    </head>
+    <body style="font-family: sans-serif">
+        <h2>Hi {{ user.full_name }},</h2>
+        <p>Here is your activity report for {{ month_name }}.</p>
+
+        {% if scores %}
+        <table
+            border="1"
+            cellpadding="5"
+            cellspacing="0"
+            style="border-collapse: collapse; width: 100%">
+            <thead>
+                <tr style="background-color: #f2f2f2">
+                    <th>Quiz Title</th>
+                    <th>Subject</th>
+                    <th>Score</th>
+                    <th>Percentage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for score in scores %}
+                <tr>
+                    <td>{{ score.quiz.title }}</td>
+                    <td>{{ score.quiz.chapter.subject.name }}</td>
+                    <td>
+                        {{ score.total_scored }} / {{ score.total_questions }}
+                    </td>
+                    <td>{{ '%.2f'|format(score.percentage) }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p>
+            <strong
+                >Overall Average Score: {{ '%.2f'|format(average_score)
+                }}%</strong
+            >
+        </p>
+        <p>Keep up the great work!</p>
+        {% else %}
+        <p>
+            You did not attempt any quizzes in {{ month_name }}. We hope to see
+            you back soon!
+        </p>
+        {% endif %}
+
+        <p>Best,<br />The Quiz Master Team</p>
+    </body>
+</html>
