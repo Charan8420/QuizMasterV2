@@ -1,5 +1,6 @@
 from celery import Celery
 from flask import Flask
+from flask_caching import Cache
 from flask_cors import CORS
 from flask_mail import Mail
 from flask_jwt_extended import JWTManager
@@ -10,6 +11,7 @@ from .config import Config
 db = SQLAlchemy()
 jwt = JWTManager()
 mail = Mail()
+cache = Cache()
 
 
 def create_app(config_class=Config):
@@ -33,6 +35,7 @@ def create_app(config_class=Config):
     db.init_app(app)
     jwt.init_app(app)
     mail.init_app(app)
+    cache.init_app(app)
 
     # Register Blueprints for API routes
     from .routes.auth import auth_bp

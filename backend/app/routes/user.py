@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from flask import Blueprint, jsonify, make_response, request
+from .. import cache
 from ..models import db, Subject, Chapter, Quiz, Question, Score, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from sqlalchemy.orm import selectinload
@@ -8,6 +9,7 @@ user_bp = Blueprint('user_bp', __name__)
 
 @user_bp.route('/subjects', methods=['GET'])
 @jwt_required()
+@cache.cached(timeout=600, query_string=True)
 def get_all_subjects_with_quizzes():
     """User: Get a list of all subjects, with their chapters and quizzes."""
     query = Subject.query.options(
