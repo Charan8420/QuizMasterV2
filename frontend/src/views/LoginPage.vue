@@ -1,5 +1,9 @@
 <template>
   <div class="container mt-5">
+    <div class="text-center mb-4">
+      <h1 class="display-4">Quiz Master</h1>
+    </div>
+    
     <div class="row justify-content-center">
       <div class="col-md-6 col-lg-4">
         <div class="card">

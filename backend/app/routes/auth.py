@@ -38,7 +38,9 @@ def register():
     """
     data = request.get_json()
 
-    
+    if not data:
+        return jsonify({"msg": "No input data provided"}), 400
+
     if not all(key in data for key in ['username', 'email', 'password', 'full_name']):
         return jsonify({"msg": "Missing username, email, password, or full_name"}), 400
 

@@ -1,5 +1,9 @@
 <template>
   <div class="container mt-5">
+    <div class="text-center mb-4">
+      <h1 class="display-4">Quiz Master</h1>
+    </div>
+    
     <div class="row justify-content-center">
       <div class="col-md-6 col-lg-5">
         <div class="card">
@@ -28,6 +32,14 @@
                 <label for="password" class="form-label">Password</label>
                 <input type="password" class="form-control" id="password" v-model="form.password" required />
               </div>
+              <div class="mb-3">
+                <label for="qualification" class="form-label">Qualification (Optional)</label>
+                <input type="text" class="form-control" id="qualification" v-model="form.qualification" />
+              </div>
+              <div class="mb-3">
+                <label for="dob" class="form-label">Date of Birth (Optional)</label>
+                <input type="date" class="form-control" id="dob" v-model="form.dob" />
+              </div>
               
               <button type="submit" class="btn btn-primary w-100 mb-3" :disabled="loading">
                 <span v-if="loading" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
@@ -55,6 +67,8 @@ const form = ref({
   username: '',
   email: '',
   password: '',
+  qualification: '',
+  dob: '',
 });
 
 const loading = ref(false);
