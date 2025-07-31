@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta
-from flask import Blueprint, jsonify, make_response
+from flask import Blueprint, jsonify, make_response, request
 from ..models import db, Subject, Chapter, Quiz, Question, Score, User
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from flask import request
 from sqlalchemy.orm import selectinload
 
 user_bp = Blueprint('user_bp', __name__)
@@ -11,9 +10,15 @@ user_bp = Blueprint('user_bp', __name__)
 @jwt_required()
 def get_all_subjects_with_quizzes():
     """User: Get a list of all subjects, with their chapters and quizzes."""
-    subjects = Subject.query.options(
+    query = Subject.query.options(
         selectinload(Subject.chapters).selectinload(Chapter.quizzes)
-    ).order_by(Subject.name).all()
+    )
+    
+    search_term = request.args.get('search')
+    if search_term:
+        query = query.filter(Subject.name.ilike(f'%{search_term}%'))
+        
+    subjects = query.order_by(Subject.name).all()
     
     results = []
     for subject in subjects:

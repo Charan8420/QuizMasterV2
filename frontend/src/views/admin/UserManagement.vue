@@ -3,6 +3,16 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
       <h1>User Management</h1>
     </div>
+    
+    <div class="mb-3">
+      <input 
+        type="text" 
+        class="form-control" 
+        placeholder="Search users by name, username, or email..." 
+        v-model="searchTerm"
+        @input="fetchUsers" 
+      />
+    </div>
 
     <!-- Loading and Error Handling -->
     <div v-if="loading" class="alert alert-info">Loading users...</div>
@@ -54,12 +64,17 @@ import apiClient from '../../services/api';
 const users = ref([]);
 const loading = ref(true);
 const error = ref(null);
+const searchTerm = ref('');
 
 const fetchUsers = async () => {
   try {
     loading.value = true;
     error.value = null;
-    const response = await apiClient.get('/admin/users');
+    const response = await apiClient.get('/admin/users', {
+      params: {
+        search: searchTerm.value
+      }
+    });
     users.value = response.data;
   } catch (err) {
     error.value = 'Failed to fetch users. ' + (err.response?.data?.msg || err.message);

@@ -1,5 +1,6 @@
 from datetime import datetime
 from flask import Blueprint, request, jsonify
+from sqlalchemy import or_
 from ..models import db, Subject, Chapter, Quiz, Question, User
 from .auth import admin_required
 
@@ -35,7 +36,15 @@ def create_subject():
 @admin_required()
 def get_all_subjects():
     """Admin: Get a list of all subjects."""
-    subjects = Subject.query.order_by(Subject.name).all()
+    query = Subject.query
+    
+    search_term = request.args.get('search')
+    if search_term:
+        # Use 'ilike' for case-insensitive search
+        query = query.filter(Subject.name.ilike(f'%{search_term}%'))
+        
+    subjects = query.order_by(Subject.name).all()
+    
     subject_list = [
         {
             "id": subject.id,
@@ -411,8 +420,22 @@ def delete_question(question_id):
 @admin_required()
 def get_all_users():
     """Admin: Get a list of all registered users."""
-    # users = User.query.filter(User.role != 'admin').order_by(User.id).all()
-    users = User.query.order_by(User.id).all()
+    query = User.query
+    
+    search_term = request.args.get('search')
+    if search_term:
+        search_pattern = f'%{search_term}%'
+        # Search in full_name, username, AND email fields
+        query = query.filter(
+            or_(
+                User.full_name.ilike(search_pattern),
+                User.username.ilike(search_pattern),
+                User.email.ilike(search_pattern)
+            )
+        )
+        
+    # users = query.filter(User.role != 'admin').order_by(User.id).all()
+    users = query.order_by(User.id).all()
 
     user_list = []
     for user in users:

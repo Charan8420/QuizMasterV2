@@ -2,6 +2,16 @@
   <div>
     <h2>Welcome! Choose a Subject to Begin</h2>
     <hr />
+    
+    <div class="mb-3">
+      <input 
+        type="text" 
+        class="form-control" 
+        placeholder="Search subjects..." 
+        v-model="searchTerm"
+        @input="fetchContent" 
+      />
+    </div>
 
     <div v-if="loading" class="alert alert-info">Loading content...</div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -57,20 +67,30 @@ import { formatDateTime } from '../utils/formatters';
 const subjects = ref([]);
 const loading = ref(true);
 const error = ref(null);
+const searchTerm = ref('');
 
 const fetchContent = async () => {
   try {
     loading.value = true;
     error.value = null;
-    const response = await apiClient.get('/subjects');
-    response.data.forEach(subject => {
+
+    const response = await apiClient.get('/subjects', {
+      params: {
+        search: searchTerm.value
+      }
+    });
+
+    const processedData = response.data;
+    processedData.forEach(subject => {
       subject.chapters.forEach(chapter => {
         chapter.quizzes.forEach(quiz => {
           quiz.errorMessage = null;
         });
       });
     });
-    subjects.value = response.data;
+
+    subjects.value = processedData;
+    
   } catch (err) {
     error.value = 'Failed to load content. ' + (err.response?.data?.msg || err.message);
   } finally {

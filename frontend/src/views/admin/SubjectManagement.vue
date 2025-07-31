@@ -7,6 +7,17 @@
       </button>
     </div>
 
+    <!-- Search Bar -->
+    <div class="mb-3">
+      <input 
+        type="text" 
+        class="form-control" 
+        placeholder="Search subjects by name..." 
+        v-model="searchTerm"
+        @input="fetchSubjects" 
+      />
+    </div>
+
     <!-- Loading and Error Handling -->
     <div v-if="loading" class="alert alert-info">Loading subjects...</div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -87,6 +98,7 @@ const subjects = ref([]);
 const loading = ref(true);
 const error = ref(null);
 const modalError = ref(null);
+const searchTerm = ref('');
 
 // Single state for modal visibility and mode
 const showModal = ref(false);
@@ -104,7 +116,11 @@ const fetchSubjects = async () => {
   try {
     loading.value = true;
     error.value = null;
-    const response = await apiClient.get('/admin/subjects');
+    const response = await apiClient.get('/admin/subjects', {
+      params: {
+        search: searchTerm.value
+      }
+    });
     subjects.value = response.data;
   } catch (err) {
     error.value = 'Failed to fetch subjects. ' + (err.response?.data?.msg || err.message);
